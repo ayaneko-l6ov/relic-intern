@@ -46,6 +46,12 @@ export function ResultScreen({ input, result, loading, onEdit, onBack, onRestart
             </span>
           ))}
         </p>
+        {result.source === 'ai' && (
+          <p className="summary-row">
+            <span className="source-badge">AIで作成</span>
+            <span className="source-caption">内容に間違いがないか、送る前に確認してください。</span>
+          </p>
+        )}
         {result.detected.length > 0 && (
           <p className="summary-row detected">
             <span className="detected-title">入力から反映したこと</span>
@@ -57,6 +63,12 @@ export function ResultScreen({ input, result, loading, onEdit, onBack, onRestart
           </p>
         )}
       </div>
+
+      {result.notice && (
+        <p className="source-notice" role="status">
+          {result.notice}
+        </p>
+      )}
 
       <div className="suggestion-list">
         {result.suggestions.map((s) => (

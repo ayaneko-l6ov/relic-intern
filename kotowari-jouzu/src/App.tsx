@@ -124,6 +124,8 @@ const inputKey = (input: MessageInput) => JSON.stringify(input);
 export default function App() {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [adjusting, setAdjusting] = useState(false);
+  /** 調整でAIが使えず定型文に切り替えたときのお知らせ */
+  const [adjustNotice, setAdjustNotice] = useState<string>();
   const mainRef = useRef<HTMLElement>(null);
   const isFirstRender = useRef(true);
 
@@ -164,9 +166,13 @@ export default function App() {
   const handleAdjust = async (action: AdjustAction) => {
     if (!input || !state.edit) return;
     setAdjusting(true);
-    const next = await messageGenerator.adjust(input, state.edit.current, action);
-    setAdjusting(false);
-    if (next) dispatch({ type: 'adjusted', suggestion: next });
+    try {
+      const next = await messageGenerator.adjust(input, state.edit.current, action, state.edit.text);
+      setAdjustNotice(next?.notice);
+      if (next) dispatch({ type: 'adjusted', suggestion: next });
+    } finally {
+      setAdjusting(false);
+    }
   };
 
   const restart = () => dispatch({ type: 'restart' });
@@ -205,7 +211,10 @@ export default function App() {
           input={input}
           result={state.result}
           loading={showLoading}
-          onEdit={(suggestion) => dispatch({ type: 'startEdit', suggestion })}
+          onEdit={(suggestion) => {
+            setAdjustNotice(undefined);
+            dispatch({ type: 'startEdit', suggestion });
+          }}
           onBack={() => go(2)}
           onRestart={restart}
         />
@@ -219,6 +228,7 @@ export default function App() {
           text={edit.text}
           edited={edit.text !== edit.current.text}
           busy={adjusting}
+          notice={adjustNotice}
           canUndo={edit.history.length > 0 || edit.text !== edit.current.text}
           canAdjust={(action) =>
             input ? canAdjustWith(input, edit.current, action) : messageGenerator.canAdjust(edit.current, action)
@@ -262,7 +272,7 @@ export default function App() {
           {screen}
         </div>
       </main>
-      <footer className="app-footer">ことわり上手（プロトタイプ）。入力した内容は外部に送信されません。</footer>
+      <footer className="app-footer">ことわり上手（プロトタイプ）。AIで作成するときは、入力内容が文章作成のためにGoogleのGemini APIへ送られます。</footer>
     </div>
   );
 }

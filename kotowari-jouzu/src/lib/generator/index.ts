@@ -10,12 +10,16 @@ import type { AdjustAction, GenerationResult, MessageInput, StyleId, Suggestion,
 import { describeContext, extractContext } from './context';
 import { buildApology, buildDecline, buildRequest } from './templates';
 import { adjustTone, baseTone } from './tone';
+import { createAiGenerator } from './ai';
 
 export interface MessageGenerator {
   /** 3種類（やさしい・丁寧・簡潔）の文章を提案する */
   generate(input: MessageInput): Promise<GenerationResult>;
-  /** 文章を1段階調整する。これ以上調整できない場合は null */
-  adjust(input: MessageInput, current: Suggestion, action: AdjustAction): Promise<Suggestion | null>;
+  /**
+   * 文章を1段階調整する。これ以上調整できない場合は null。
+   * text は画面に表示している文章（手で書き換えた内容を含む）。定型文版では使わない
+   */
+  adjust(input: MessageInput, current: Suggestion, action: AdjustAction, text: string): Promise<Suggestion | null>;
   /** 調整ボタンを押せるかどうか（AI実装では常に true を返せばよい） */
   canAdjust(current: Suggestion, action: AdjustAction): boolean;
 }
@@ -30,7 +34,7 @@ function render(input: MessageInput, style: StyleId, tone: ToneParams): Suggesti
       : input.purpose === 'request'
         ? buildRequest(input, ctx, tone)
         : buildApology(input, ctx, tone);
-  return { style, text, tone, hasPlaceholder: /（[^）]+）/.test(text) };
+  return { style, text, tone, hasPlaceholder: /（[^）]+）/.test(text), source: 'template' };
 }
 
 /**
@@ -48,6 +52,8 @@ function nextVisibleChange(input: MessageInput, current: Suggestion, action: Adj
 
 /** 入力も考慮して、調整ボタンで文面が変わるかどうか */
 export function canAdjustWith(input: MessageInput, current: Suggestion, action: AdjustAction): boolean {
+  // AIで作った文章は、AIがその都度書き換えるので常に押せる
+  if (current.source === 'ai') return true;
   return nextVisibleChange(input, current, action) !== null;
 }
 
@@ -62,6 +68,7 @@ export const templateGenerator: MessageGenerator = {
     return {
       suggestions: STYLES.map((style) => render(input, style, baseTone(style, input.relation, input.feelings))),
       detected: describeContext(ctx, input.purpose, reasonUsed),
+      source: 'template',
     };
   },
 
@@ -79,5 +86,8 @@ export const templateGenerator: MessageGenerator = {
   },
 };
 
-/** ここを差し替えるとアプリ全体の生成方法が切り替わる */
-export const messageGenerator: MessageGenerator = templateGenerator;
+/**
+ * ここを差し替えるとアプリ全体の生成方法が切り替わる。
+ * AIで作成し、使えないとき（APIキー未設定・通信エラー・回数制限）は定型文に切り替える
+ */
+export const messageGenerator: MessageGenerator = createAiGenerator(templateGenerator);

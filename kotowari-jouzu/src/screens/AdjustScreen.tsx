@@ -18,6 +18,8 @@ interface Props {
   text: string;
   edited: boolean;
   busy: boolean;
+  /** AIが使えず定型文に切り替えたときなどのお知らせ */
+  notice?: string;
   canUndo: boolean;
   canAdjust: (action: AdjustAction) => boolean;
   onText: (text: string) => void;
@@ -28,7 +30,7 @@ interface Props {
 }
 
 export function AdjustScreen(props: Props) {
-  const { suggestion, text, edited, busy, canUndo, canAdjust, onText, onAdjust, onUndo, onBack, onRestart } = props;
+  const { suggestion, text, edited, busy, notice, canUndo, canAdjust, onText, onAdjust, onUndo, onBack, onRestart } = props;
   const ref = useRef<HTMLTextAreaElement>(null);
 
   // 文章の長さに合わせて入力欄の高さを変える
@@ -46,6 +48,7 @@ export function AdjustScreen(props: Props) {
       <div className={`editor editor-${suggestion.style}${busy ? ' is-busy' : ''}`}>
         <div className="editor-head">
           <span className="editor-style">{STYLE_LABELS[suggestion.style].label}</span>
+          {suggestion.source === 'ai' && <span className="source-badge">AIで作成</span>}
           {edited && <span className="editor-badge">編集中</span>}
         </div>
         <label htmlFor="editor-text" className="sr-only">
@@ -72,7 +75,18 @@ export function AdjustScreen(props: Props) {
           元に戻す
         </button>
       </div>
-      {edited && <p className="adjust-note">調整ボタンを押すと、書き換えた部分も新しい文章に置き換わります。「元に戻す」でいつでも戻せます。</p>}
+      {notice && (
+        <p className="source-notice" role="status">
+          {notice}
+        </p>
+      )}
+      {edited && (
+        <p className="adjust-note">
+          {suggestion.source === 'ai'
+            ? '調整ボタンを押すと、書き換えた文章をもとにAIが言い回しを整えます。「元に戻す」でいつでも戻せます。'
+            : '調整ボタンを押すと、書き換えた部分も新しい文章に置き換わります。「元に戻す」でいつでも戻せます。'}
+        </p>
+      )}
 
       <div className="copy-area">
         <CopyButton text={text} />

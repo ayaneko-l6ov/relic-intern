@@ -59,6 +59,9 @@ export interface ToneParams {
   detail: Level;
 }
 
+/** 文章をどう作ったか */
+export type GenerationSource = 'ai' | 'template';
+
 /** 提案された1つの文章 */
 export interface Suggestion {
   style: StyleId;
@@ -66,6 +69,10 @@ export interface Suggestion {
   tone: ToneParams;
   /** 「（理由）」など、ユーザーが書き換えるべき箇所を含むか */
   hasPlaceholder: boolean;
+  /** AIで作ったか、定型文で作ったか */
+  source: GenerationSource;
+  /** 調整時に、AIが使えず定型文に切り替えた場合などのお知らせ */
+  notice?: string;
 }
 
 /** 自由入力から読み取って文章に反映した内容（画面表示用） */
@@ -77,6 +84,9 @@ export interface DetectedItem {
 export interface GenerationResult {
   suggestions: Suggestion[];
   detected: DetectedItem[];
+  source: GenerationSource;
+  /** AIが使えず定型文に切り替えた場合などのお知らせ */
+  notice?: string;
 }
 
 export type StepIndex = 0 | 1 | 2 | 3 | 4;

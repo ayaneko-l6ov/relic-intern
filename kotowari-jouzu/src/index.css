@@ -1103,3 +1103,31 @@ p {
     scroll-behavior: auto !important;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* AIで作成したか / 定型文に切り替えたかの表示                          */
+/* ------------------------------------------------------------------ */
+.source-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--lavender-100);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+.source-caption {
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+.source-notice {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--pink-50);
+  border: 1px solid var(--pink-200);
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.7;
+}
